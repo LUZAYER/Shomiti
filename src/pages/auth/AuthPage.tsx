@@ -28,7 +28,6 @@ export function AuthPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [memberCode, setMemberCode] = useState('');
-  const [regRole, setRegRole] = useState<'admin' | 'collection_officer' | 'accountant' | 'member'>('admin');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -50,8 +49,7 @@ export function AuthPage() {
           password,
           fullName,
           phone,
-          role: mode === 'member' ? 'member' : regRole,
-          memberCode: mode === 'member' ? memberCode : undefined,
+          memberCode: memberCode || undefined,
         });
         if (res.needsConfirmation) {
           setInfoMsg(
@@ -60,8 +58,8 @@ export function AuthPage() {
               : 'Confirmation link sent to your email. Please verify and sign in.'
           );
         } else {
-          showToast(lang === 'bn' ? 'অ্যাকাউন্ট তৈরি হয়েছে!' : 'Account created!');
-          navigate(mode === 'member' ? '/passbook' : '/');
+          showToast(lang === 'bn' ? 'সদস্য অ্যাকাউন্ট তৈরি হয়েছে!' : 'Member account created!');
+          navigate('/passbook');
         }
       } else {
         await resetPassword(identifier);
@@ -120,33 +118,39 @@ export function AuthPage() {
           </div>
         )}
 
-        {/* Staff / Member Toggle */}
-        <div className="grid grid-cols-2 bg-white border border-slate-200 rounded-xl p-1 mb-5 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setMode('staff')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-              mode === 'staff'
-                ? 'bg-[#e6f4ec] text-[#087443] border border-[#087443]/30'
-                : 'text-slate-600'
-            }`}
-          >
-            {mode === 'staff' ? <Check className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
-            {t('staff')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('member')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-              mode === 'member'
-                ? 'bg-[#e6f4ec] text-[#087443] border border-[#087443]/30'
-                : 'text-slate-600'
-            }`}
-          >
-            {mode === 'member' ? <Check className="h-4 w-4" /> : <User className="h-4 w-4" />}
-            {t('member')}
-          </button>
-        </div>
+        {/* Staff / Member Toggle (Login only) */}
+        {tab === 'login' ? (
+          <div className="grid grid-cols-2 bg-white border border-slate-200 rounded-xl p-1 mb-5 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setMode('staff')}
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                mode === 'staff'
+                  ? 'bg-[#e6f4ec] text-[#087443] border border-[#087443]/30'
+                  : 'text-slate-600'
+              }`}
+            >
+              {mode === 'staff' ? <Check className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
+              {t('staff')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('member')}
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                mode === 'member'
+                  ? 'bg-[#e6f4ec] text-[#087443] border border-[#087443]/30'
+                  : 'text-slate-600'
+              }`}
+            >
+              {mode === 'member' ? <Check className="h-4 w-4" /> : <User className="h-4 w-4" />}
+              {t('member')}
+            </button>
+          </div>
+        ) : tab === 'register' ? (
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#e6f4ec] border border-[#087443]/20 text-center text-xs font-semibold text-[#087443]">
+            {lang === 'bn' ? 'সদস্য নিবন্ধন (Member Registration)' : 'Member Registration'}
+          </div>
+        ) : null}
 
         {/* Form Card */}
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -168,27 +172,17 @@ export function AuthPage() {
                 placeholder={t('phone')}
                 className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
               />
-              {mode === 'member' ? (
-                <input
-                  type="text"
-                  value={memberCode}
-                  onChange={(e) => setMemberCode(e.target.value)}
-                  placeholder={lang === 'bn' ? 'সদস্য আইডি (যেমন: 1002-1)' : 'Member ID (e.g. 1002-1)'}
-                  className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
-                />
-              ) : (
-                <select
-                  value={regRole}
-                  onChange={(e) => setRegRole(e.target.value as any)}
-                  className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
-                >
-                  <option value="admin">{lang === 'bn' ? 'প্রশাসক (Admin)' : 'Administrator'}</option>
-                  <option value="accountant">{lang === 'bn' ? 'হিসাবরক্ষক (Accountant)' : 'Accountant'}</option>
-                  <option value="collection_officer">
-                    {lang === 'bn' ? 'কালেকশন অফিসার (Field Officer)' : 'Collection Officer'}
-                  </option>
-                </select>
-              )}
+              <input
+                type="text"
+                value={memberCode}
+                onChange={(e) => setMemberCode(e.target.value)}
+                placeholder={
+                  lang === 'bn'
+                    ? 'সদস্য আইডি (যদি থাকে, যেমন: 1002-1)'
+                    : 'Member ID (optional, e.g. 1002-1)'
+                }
+                className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
+              />
             </>
           )}
 
@@ -269,6 +263,7 @@ export function AuthPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setMode('member');
                   setTab('register');
                   setErrorMsg(null);
                   setInfoMsg(null);
@@ -276,7 +271,7 @@ export function AuthPage() {
                 className="w-full h-11 rounded-xl border border-[#087443]/30 bg-white text-[#087443] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-50"
               >
                 <ShieldCheck className="h-4 w-4" />
-                {lang === 'bn' ? 'নতুন অ্যাকাউন্ট তৈরি করুন (Supabase Auth)' : 'Create New Account (Supabase Auth)'}
+                {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন করুন' : 'Register as Member'}
               </button>
               <button
                 type="button"

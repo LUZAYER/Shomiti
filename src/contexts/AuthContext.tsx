@@ -17,7 +17,6 @@ interface AuthContextValue {
     password: string;
     fullName: string;
     phone: string;
-    role: 'admin' | 'collection_officer' | 'accountant' | 'member';
     memberCode?: string;
   }) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
@@ -111,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: string;
       fullName: string;
       phone: string;
-      role: 'admin' | 'collection_officer' | 'accountant' | 'member';
       memberCode?: string;
     }) => {
       const { data, error } = await supabase.auth.signUp({
@@ -121,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: {
             full_name: params.fullName,
             phone: params.phone,
-            role: params.role,
+            role: 'member',
             member_code: params.memberCode || null,
           },
         },
