@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase/client';
 import type { Organization, Profile } from '@/types/database';
 
@@ -112,10 +113,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       phone: string;
       memberCode?: string;
     }) => {
+      const redirectUrl = Capacitor.isNativePlatform()
+        ? 'somitihisab://login'
+        : `${window.location.origin}/login`;
       const { data, error } = await supabase.auth.signUp({
         email: params.email.trim(),
         password: params.password,
         options: {
+          emailRedirectTo: redirectUrl,
           data: {
             full_name: params.fullName,
             phone: params.phone,
@@ -142,8 +147,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, loadProfile]);
 
   const resetPassword = useCallback(async (email: string) => {
+    const redirectUrl = Capacitor.isNativePlatform()
+      ? 'somitihisab://login'
+      : `${window.location.origin}/login`;
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: redirectUrl,
     });
     if (error) throw error;
   }, []);
