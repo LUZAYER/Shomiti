@@ -20,12 +20,11 @@ export function MembersPage() {
   const handleExport = () => {
     exportToCsv(
       'somiti-members.csv',
-      ['Member ID', 'Name', 'Phone', 'Area', 'Status', 'Joining Date', 'Savings', 'DPS', 'Shares', 'Loan Balance'],
+      ['Member ID', 'Name', 'Phone', 'Status', 'Joining Date', 'Savings', 'DPS', 'Shares', 'Loan Balance'],
       members.map((m) => [
         m.member_code,
         m.full_name,
         m.phone,
-        m.sh_branches?.name_en || '',
         m.status,
         m.joining_date,
         m.savings_balance,
@@ -118,7 +117,6 @@ export function MembersPage() {
                   <span className="flex items-center gap-1">
                     <Phone className="h-3 w-3" /> {m.phone}
                   </span>
-                  <span>{lang === 'bn' ? m.sh_branches?.name_bn : m.sh_branches?.name_en}</span>
                   <span className="hidden sm:inline">{date(m.joining_date)}</span>
                 </div>
                 <div className="flex gap-3 mt-1.5 text-[11px] tabular-nums">

@@ -303,30 +303,6 @@ export function DashboardPage() {
           </ResponsiveContainer>
         </div>
       </section>
-
-      {/* Area-wise Overview (matches screenshot 6) */}
-      <section className="bg-white border border-slate-100 rounded-2xl p-4">
-        <h2 className="text-sm font-bold text-slate-900 mb-3">{t('areaOverview')}</h2>
-        <div className="divide-y divide-slate-100">
-          {data.areaStats.map((area) => (
-            <div key={area.id} className="py-3 first:pt-0 last:pb-0">
-              <p className="text-sm font-bold text-slate-800 mb-1.5">
-                {lang === 'bn' ? area.name_bn : area.name_en} • {num(area.memberCount)} {lang === 'bn' ? 'জন' : 'members'}
-              </p>
-              <div className="space-y-1 text-xs text-slate-600 tabular-nums">
-                <div className="flex justify-between">
-                  <span>{lang === 'bn' ? 'সঞ্চয়ের জের' : 'Savings Balance'}</span>
-                  <span className="font-semibold text-slate-900">{money(area.savingsBalance)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>{lang === 'bn' ? 'মাঠে লোন' : 'Field Loan'}</span>
-                  <span className="font-semibold text-slate-900">{money(area.loanBalance)}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, UserPlus } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,11 +14,6 @@ export function MemberNewPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: branches = [] } = useQuery({
-    queryKey: ['branches'],
-    queryFn: () => somitiService.getBranches(),
-  });
-
   const [form, setForm] = useState({
     full_name: '',
     father_or_spouse: '',
@@ -26,7 +21,6 @@ export function MemberNewPage() {
     email: '',
     nid: '',
     address: '',
-    branch_id: '',
     member_code: '',
     initial_deposit: '',
     joining_date: new Date().toISOString().slice(0, 10),
@@ -40,7 +34,6 @@ export function MemberNewPage() {
     try {
       const m = await somitiService.registerMember(org.id, {
         ...form,
-        branch_id: form.branch_id || branches[0]?.id,
         initial_deposit: form.initial_deposit ? Number(form.initial_deposit) : 0,
       });
       await queryClient.invalidateQueries({ queryKey: ['members'] });
@@ -108,34 +101,15 @@ export function MemberNewPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                {lang === 'bn' ? 'পিতা / স্বামীর নাম' : "Father / Spouse Name"}
-              </label>
-              <input
-                value={form.father_or_spouse}
-                onChange={(e) => setForm({ ...form, father_or_spouse: e.target.value })}
-                className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                {lang === 'bn' ? 'এলাকা / শাখা' : 'Area / Branch'}
-              </label>
-              <select
-                value={form.branch_id}
-                onChange={(e) => setForm({ ...form, branch_id: e.target.value })}
-                className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm bg-white"
-              >
-                <option value="">{lang === 'bn' ? 'নির্বাচন করুন' : 'Select'}</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {lang === 'bn' ? b.name_bn : b.name_en}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              {lang === 'bn' ? 'পিতা / স্বামীর নাম' : "Father / Spouse Name"}
+            </label>
+            <input
+              value={form.father_or_spouse}
+              onChange={(e) => setForm({ ...form, father_or_spouse: e.target.value })}
+              className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

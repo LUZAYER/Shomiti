@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Settings, Building2, Globe, KeyRound, LogOut, Plus } from 'lucide-react';
-import { somitiService } from '@/services/somitiService';
+import { Settings, Building2, Globe, KeyRound, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -9,21 +7,12 @@ import { supabase } from '@/lib/supabase/client';
 import { useNavigate } from 'react-router-dom';
 
 export function SettingsPage() {
-  const { org, profile, isAdmin, signOut } = useAuth();
+  const { org, profile, signOut } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const { data: branches = [] } = useQuery({
-    queryKey: ['branches'],
-    queryFn: () => somitiService.getBranches(),
-  });
 
   const [newPassword, setNewPassword] = useState('');
-  const [branchNameBn, setBranchNameBn] = useState('');
-  const [branchNameEn, setBranchNameEn] = useState('');
-  const [branchCode, setBranchCode] = useState('');
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,25 +23,6 @@ export function SettingsPage() {
     } else {
       setNewPassword('');
       showToast(lang === 'bn' ? 'পাসওয়ার্ড পরিবর্তন হয়েছে' : 'Password updated');
-    }
-  };
-
-  const handleAddBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!org) return;
-    try {
-      await somitiService.createBranch(org.id, {
-        name_bn: branchNameBn,
-        name_en: branchNameEn,
-        code: branchCode.toUpperCase(),
-      });
-      setBranchNameBn('');
-      setBranchNameEn('');
-      setBranchCode('');
-      await queryClient.invalidateQueries({ queryKey: ['branches'] });
-      showToast(lang === 'bn' ? 'এলাকা/শাখা যোগ হয়েছে' : 'Branch added');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed', 'error');
     }
   };
 
@@ -69,7 +39,11 @@ export function SettingsPage() {
           <Building2 className="h-4 w-4 text-[#087443]" />
           {org ? (lang === 'bn' ? org.name_bn : org.name_en) : t('appName')}
         </div>
-        <p className="text-xs text-slate-500">{org?.address} • {org?.phone}</p>
+        {(org?.address || org?.phone) && (
+          <p className="text-xs text-slate-500">
+            {[org?.address, org?.phone].filter(Boolean).join(' • ')}
+          </p>
+        )}
         <p className="text-xs text-slate-500">
           {profile?.full_name} ({profile?.role})
         </p>
@@ -90,29 +64,6 @@ export function SettingsPage() {
           </button>
         </div>
       </div>
-
-      {/* Branches / Areas (Admin) */}
-      {isAdmin && (
-        <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3">
-          <h3 className="text-sm font-bold">{lang === 'bn' ? 'এলাকা / শাখা সেটআপ' : 'Areas / Branches'}</h3>
-          <div className="space-y-1.5 text-xs">
-            {branches.map((b) => (
-              <div key={b.id} className="flex justify-between py-1.5 border-b border-slate-50">
-                <span className="font-semibold">{b.name_bn} ({b.name_en})</span>
-                <span className="text-slate-400">{b.code}</span>
-              </div>
-            ))}
-          </div>
-          <form onSubmit={handleAddBranch} className="grid grid-cols-3 gap-2 pt-2">
-            <input required value={branchNameBn} onChange={(e) => setBranchNameBn(e.target.value)} placeholder="বাংলা নাম" className="h-9 px-2 rounded-lg border border-slate-200 text-xs" />
-            <input required value={branchNameEn} onChange={(e) => setBranchNameEn(e.target.value)} placeholder="English" className="h-9 px-2 rounded-lg border border-slate-200 text-xs" />
-            <input required value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="CODE" className="h-9 px-2 rounded-lg border border-slate-200 text-xs" />
-            <button type="submit" className="col-span-3 h-9 rounded-lg bg-[#087443] text-white text-xs font-semibold flex items-center justify-center gap-1">
-              <Plus className="h-3.5 w-3.5" /> {lang === 'bn' ? 'এলাকা যোগ করুন' : 'Add Area'}
-            </button>
-          </form>
-        </div>
-      )}
 
       {/* Password Change */}
       <form onSubmit={handlePasswordChange} className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3">

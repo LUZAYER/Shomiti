@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Printer, Download } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
@@ -7,18 +7,11 @@ import { exportToCsv } from '@/lib/export/csv';
 
 export function CollectionSheetPage() {
   const { lang, t, money } = useLanguage();
-  const [branchId, setBranchId] = useState('all');
 
-  const { data: branches = [] } = useQuery({
-    queryKey: ['branches'],
-    queryFn: () => somitiService.getBranches(),
-  });
   const { data: members = [] } = useQuery({
     queryKey: ['members'],
     queryFn: () => somitiService.getMembers(),
   });
-
-  const filtered = members.filter((m) => branchId === 'all' || m.branch_id === branchId);
 
   return (
     <div className="space-y-4">
@@ -28,18 +21,12 @@ export function CollectionSheetPage() {
           {t('collectionSheet')}
         </h2>
         <div className="flex gap-2">
-          <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs">
-            <option value="all">{lang === 'bn' ? 'সকল এলাকা' : 'All Areas'}</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>{lang === 'bn' ? b.name_bn : b.name_en}</option>
-            ))}
-          </select>
           <button
             onClick={() =>
               exportToCsv(
                 'collection-sheet.csv',
                 ['ID', 'Name', 'Phone', 'Savings', 'Loan Balance', 'Collected Today'],
-                filtered.map((m) => [m.member_code, m.full_name, m.phone, m.savings_balance, m.loan_balance, ''])
+                members.map((m) => [m.member_code, m.full_name, m.phone, m.savings_balance, m.loan_balance, ''])
               )
             }
             className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold flex items-center gap-1"
@@ -64,7 +51,7 @@ export function CollectionSheetPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 tabular-nums">
-            {filtered.map((m) => (
+            {members.map((m) => (
               <tr key={m.id}>
                 <td className="p-3 font-semibold">{m.member_code}</td>
                 <td className="p-3">

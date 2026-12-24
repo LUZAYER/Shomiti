@@ -94,10 +94,6 @@ export function MemberProfilePage() {
           <span className="text-right font-semibold text-slate-800">{member.member_code}</span>
           <span className="text-slate-500">{lang === 'bn' ? 'ভর্তি' : 'Joined'}</span>
           <span className="text-right font-semibold text-slate-800">{date(member.joining_date)}</span>
-          <span className="text-slate-500">{lang === 'bn' ? 'এলাকা' : 'Area'}</span>
-          <span className="text-right font-semibold text-slate-800">
-            {lang === 'bn' ? member.sh_branches?.name_bn || '-' : member.sh_branches?.name_en || '-'}
-          </span>
           <span className="text-slate-500">{lang === 'bn' ? 'অবস্থা' : 'Status'}</span>
           <span className="text-right font-semibold text-[#087443] uppercase">{member.status}</span>
         </div>

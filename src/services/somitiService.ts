@@ -543,7 +543,6 @@ export const somitiService = {
       collectionsRes,
       cashTxRes,
       coaRes,
-      branchesRes,
       installmentsRes,
       savingsTxRes,
     ] = await Promise.all([
@@ -553,7 +552,6 @@ export const somitiService = {
       supabase.from('sh_collection_items').select('*').gte('collection_date', monthStart),
       supabase.from('sh_cash_transactions').select('*').gte('tx_date', monthStart),
       supabase.from('sh_chart_of_accounts').select('*'),
-      supabase.from('sh_branches').select('*').order('code'),
       supabase.from('sh_loan_installments').select('*').lt('due_date', today).neq('status', 'paid'),
       supabase.from('sh_savings_transactions').select('*').eq('tx_type', 'withdrawal').gte('tx_date', monthStart),
     ]);
@@ -564,7 +562,6 @@ export const somitiService = {
     const collections = (collectionsRes.data ?? []) as CollectionItem[];
     const cashTx = (cashTxRes.data ?? []) as CashTransaction[];
     const coa = (coaRes.data ?? []) as ChartOfAccount[];
-    const branches = (branchesRes.data ?? []) as Branch[];
     const overdueInstallments = (installmentsRes.data ?? []) as LoanInstallment[];
     const withdrawals = (savingsTxRes.data ?? []) as SavingsTransaction[];
 
@@ -630,21 +627,6 @@ export const somitiService = {
       };
     };
 
-    // Area-wise summary
-    const areaStats = branches.map((b) => {
-      const bMembers = members.filter((m) => m.branch_id === b.id);
-      const bLoans = activeLoans.filter((l) => l.branch_id === b.id);
-      return {
-        id: b.id,
-        name_bn: b.name_bn,
-        name_en: b.name_en,
-        memberCount: bMembers.length,
-        savingsBalance: bMembers.reduce((s, m) => s + Number(m.savings_balance), 0),
-        loanBalance: bLoans.reduce((s, l) => s + Number(l.outstanding_balance), 0),
-        overdueCount: 0,
-      };
-    });
-
     return {
       totalMembers: members.length,
       activeMembersCount: activeMembers.length,
@@ -691,7 +673,6 @@ export const somitiService = {
         newMembers: members.filter((m) => m.joining_date >= monthStart).length,
       },
       chart7Days,
-      areaStats,
       recentCollections: collections.slice(0, 6),
     };
   },
