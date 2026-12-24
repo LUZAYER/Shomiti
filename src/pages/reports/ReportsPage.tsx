@@ -5,7 +5,7 @@ import { somitiService } from '@/services/somitiService';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { exportToCsv } from '@/lib/export/csv';
 
-type ReportKey = 'savings' | 'loans' | 'collections' | 'dps' | 'trial_balance' | 'income_expense';
+type ReportKey = 'savings' | 'loans' | 'collections' | 'trial_balance' | 'income_expense';
 
 export function ReportsPage() {
   const { lang, t, money, date } = useLanguage();
@@ -14,7 +14,6 @@ export function ReportsPage() {
   const { data: members = [] } = useQuery({ queryKey: ['members'], queryFn: () => somitiService.getMembers() });
   const { data: loans = [] } = useQuery({ queryKey: ['loans'], queryFn: () => somitiService.getLoans() });
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: () => somitiService.getCollections() });
-  const { data: dps = [] } = useQuery({ queryKey: ['dps-accounts'], queryFn: () => somitiService.getDpsAccounts() });
   const { data: coa = [] } = useQuery({ queryKey: ['coa'], queryFn: () => somitiService.getChartOfAccounts() });
   const { data: cashTx = [] } = useQuery({ queryKey: ['cash-tx', 'all'], queryFn: () => somitiService.getCashTransactions() });
 
@@ -22,20 +21,17 @@ export function ReportsPage() {
     { key: 'savings', label: lang === 'bn' ? 'সদস্য সঞ্চয়' : 'Member Savings' },
     { key: 'collections', label: lang === 'bn' ? 'কালেকশন' : 'Collections' },
     { key: 'loans', label: lang === 'bn' ? 'লোন স্থিতি' : 'Loans' },
-    { key: 'dps', label: 'DPS / FDR' },
     { key: 'income_expense', label: lang === 'bn' ? 'আয়-ব্যয়' : 'Income/Expense' },
     { key: 'trial_balance', label: lang === 'bn' ? 'ট্রায়াল ব্যালেন্স' : 'Trial Balance' },
   ];
 
   const handleExport = () => {
     if (active === 'savings') {
-      exportToCsv('savings-report.csv', ['ID', 'Name', 'Savings', 'DPS', 'Share', 'Loan'], members.map((m) => [m.member_code, m.full_name, m.savings_balance, m.dps_balance, m.share_balance, m.loan_balance]));
+      exportToCsv('savings-report.csv', ['ID', 'Name', 'Savings', 'Share', 'Loan'], members.map((m) => [m.member_code, m.full_name, m.savings_balance, m.share_balance, m.loan_balance]));
     } else if (active === 'loans') {
       exportToCsv('loans-report.csv', ['Loan No', 'Member', 'Principal', 'Total Payable', 'Paid', 'Outstanding', 'Status'], loans.map((l) => [l.loan_no, l.sh_members?.full_name, l.principal_amount, l.total_payable, l.paid_total, l.outstanding_balance, l.status]));
     } else if (active === 'collections') {
       exportToCsv('collections-report.csv', ['Receipt', 'Date', 'Member', 'Type', 'Amount'], collections.map((c) => [c.receipt_no, c.collection_date, c.sh_members?.full_name, c.collection_type, c.amount]));
-    } else if (active === 'dps') {
-      exportToCsv('dps-report.csv', ['Account', 'Member', 'Type', 'Deposited', 'Maturity Date', 'Status'], dps.map((d) => [d.account_no, d.sh_members?.full_name, d.account_type, d.total_deposited, d.maturity_date, d.status]));
     } else if (active === 'trial_balance') {
       exportToCsv('trial-balance.csv', ['Code', 'Account', 'Type', 'Balance'], coa.map((a) => [a.code, a.name_en, a.account_type, a.balance]));
     } else {
@@ -85,7 +81,6 @@ export function ReportsPage() {
                 <th className="p-3 text-left">{lang === 'bn' ? 'নাম' : 'Name'}</th>
                 <th className="p-3 text-right">{lang === 'bn' ? 'সঞ্চয়' : 'Savings'}</th>
                 <th className="p-3 text-right">{t('shares')}</th>
-                <th className="p-3 text-right">DPS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -95,7 +90,6 @@ export function ReportsPage() {
                   <td className="p-3 font-bold">{m.full_name}</td>
                   <td className="p-3 text-right">{money(m.savings_balance, false)}</td>
                   <td className="p-3 text-right">{money(m.share_balance, false)}</td>
-                  <td className="p-3 text-right">{money(m.dps_balance, false)}</td>
                 </tr>
               ))}
             </tbody>
@@ -144,29 +138,6 @@ export function ReportsPage() {
                   <td className="p-3 font-bold">{c.sh_members?.full_name}</td>
                   <td className="p-3">{c.collection_type}</td>
                   <td className="p-3 text-right font-bold text-[#087443]">{money(c.amount, false)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {active === 'dps' && (
-          <table className="w-full text-xs tabular-nums">
-            <thead>
-              <tr className="bg-slate-50 border-b text-slate-600">
-                <th className="p-3 text-left">Acc</th>
-                <th className="p-3 text-left">{lang === 'bn' ? 'সদস্য' : 'Member'}</th>
-                <th className="p-3 text-right">{lang === 'bn' ? 'জমা' : 'Deposited'}</th>
-                <th className="p-3 text-right">{lang === 'bn' ? 'মেয়াদ' : 'Maturity'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {dps.map((d) => (
-                <tr key={d.id}>
-                  <td className="p-3 font-semibold">{d.account_no}</td>
-                  <td className="p-3 font-bold">{d.sh_members?.full_name}</td>
-                  <td className="p-3 text-right">{money(d.total_deposited, false)}</td>
-                  <td className="p-3 text-right">{date(d.maturity_date)}</td>
                 </tr>
               ))}
             </tbody>

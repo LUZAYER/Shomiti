@@ -17,7 +17,6 @@ import { WithdrawalsPage } from '@/pages/collections/WithdrawalsPage';
 import { PassbookPage } from '@/pages/collections/PassbookPage';
 import { CollectionSheetPage } from '@/pages/collections/CollectionSheetPage';
 import { LoansPage } from '@/pages/loans/LoansPage';
-import { DpsPage } from '@/pages/dps/DpsPage';
 import { SharesPage } from '@/pages/shares/SharesPage';
 import { CashTransactionsPage } from '@/pages/accounting/CashTransactionsPage';
 import { AccountingPage } from '@/pages/accounting/AccountingPage';
@@ -83,7 +82,6 @@ export function App() {
                   <Route path="/collection-sheet" element={<CollectionSheetPage />} />
                   <Route path="/passbook" element={<PassbookPage />} />
                   <Route path="/loans" element={<LoansPage />} />
-                  <Route path="/dps" element={<DpsPage />} />
                   <Route path="/shares" element={<SharesPage />} />
                   <Route path="/income" element={<CashTransactionsPage type="income" />} />
                   <Route path="/expenses" element={<CashTransactionsPage type="expense" />} />

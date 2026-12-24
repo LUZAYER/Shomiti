@@ -9,7 +9,6 @@ import {
   RefreshCw,
   ArrowLeft,
   WifiOff,
-  PiggyBank,
   FileBarChart2,
   BookOpen,
   Settings,
@@ -22,6 +21,7 @@ import {
   ClipboardList,
   Calculator,
   Share2,
+  MoreVertical,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -35,6 +35,7 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const [online, setOnline] = useState(navigator.onLine);
   const [refreshing, setRefreshing] = useState(false);
+  const [memberMenuOpen, setMemberMenuOpen] = useState(false);
 
   useEffect(() => {
     const onOnline = () => setOnline(true);
@@ -55,6 +56,95 @@ export function AppLayout() {
 
   const orgTitle = org ? (lang === 'bn' ? org.name_bn : org.name_en) : t('appName');
   const isHome = location.pathname === '/' || location.pathname === '/dashboard';
+  const isMemberCleanShell = !isStaff && (location.pathname === '/' || location.pathname === '/passbook');
+
+  if (!isStaff) {
+    return (
+      <div className="min-h-screen bg-[#f2f7f4] text-slate-900">
+        <header className="sticky top-0 z-30 bg-[#f2f7f4]/95 backdrop-blur safe-top no-print">
+          <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2 relative">
+            <div className="flex items-center gap-2 min-w-0">
+              {!isMemberCleanShell && (
+                <button
+                  onClick={() => navigate('/passbook')}
+                  className="p-1.5 -ml-1.5 rounded-full hover:bg-black/5"
+                  aria-label="Back"
+                >
+                  <ArrowLeft className="h-5 w-5 text-slate-800" />
+                </button>
+              )}
+              <h1 className="text-[19px] font-bold text-slate-900 truncate">{orgTitle}</h1>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={handleRefresh}
+                className="p-2 rounded-full hover:bg-black/5 text-slate-800"
+                title={t('refresh')}
+              >
+                <RefreshCw className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                onClick={() => setMemberMenuOpen((v) => !v)}
+                className="p-2 rounded-full hover:bg-black/5 text-slate-800"
+                aria-label="Menu"
+              >
+                <MoreVertical className="h-5 w-5" />
+              </button>
+            </div>
+
+            {memberMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMemberMenuOpen(false)}
+                />
+                <div className="absolute right-3 top-12 z-50 w-48 bg-[#edf4ef] border border-slate-200 rounded-xl shadow-lg py-1.5 overflow-hidden">
+                  <button
+                    onClick={() => {
+                      setMemberMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full px-4 py-3 text-left text-[15px] text-slate-800 hover:bg-black/5"
+                  >
+                    {t('settings')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMemberMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full px-4 py-3 text-left text-[15px] text-slate-800 hover:bg-black/5"
+                  >
+                    {t('changePassword')}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      setMemberMenuOpen(false);
+                      await signOut();
+                      navigate('/login');
+                    }}
+                    className="w-full px-4 py-3 text-left text-[15px] text-slate-800 hover:bg-black/5"
+                  >
+                    {t('logout')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+          {!online && (
+            <div className="bg-amber-500 text-white text-xs py-1.5 px-4 flex items-center justify-center gap-2">
+              <WifiOff className="h-3.5 w-3.5" />
+              {t('offlineBanner')}
+            </div>
+          )}
+        </header>
+
+        <main className="max-w-lg mx-auto px-3.5 pt-2 pb-10">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
 
   const roleLabels: Record<string, string> = {
     super_admin: lang === 'bn' ? 'প্রতিষ্ঠান প্রধান (সুপার অ্যাডমিন)' : 'Super Admin',
@@ -70,7 +160,6 @@ export function AppLayout() {
     { to: '/collections', label: t('dailyCollection'), icon: Wallet },
     { to: '/members', label: t('members'), icon: Users },
     { to: '/loans', label: t('loans'), icon: HandCoins },
-    { to: '/dps', label: t('dpsFdr'), icon: PiggyBank },
     { to: '/shares', label: t('shares'), icon: Share2 },
     { to: '/income', label: t('income'), icon: TrendingUp },
     { to: '/expenses', label: t('expenses'), icon: TrendingDown },
@@ -87,7 +176,6 @@ export function AppLayout() {
   const memberSidebarItems = [
     { to: '/passbook', label: t('passbook'), icon: BookOpen },
     { to: '/loans', label: t('loans'), icon: HandCoins },
-    { to: '/dps', label: t('dpsFdr'), icon: PiggyBank },
     { to: '/notifications', label: t('notifications'), icon: Bell },
     { to: '/settings', label: t('settings'), icon: Settings },
   ];
@@ -102,13 +190,7 @@ export function AppLayout() {
         { to: '/loans', label: t('loans'), icon: HandCoins },
         { to: '/menu', label: t('menu'), icon: Menu },
       ]
-    : [
-        { to: '/passbook', label: t('passbook'), icon: BookOpen },
-        { to: '/loans', label: t('loans'), icon: HandCoins },
-        { to: '/dps', label: t('dpsFdr'), icon: PiggyBank },
-        { to: '/notifications', label: t('notifications'), icon: Bell },
-        { to: '/settings', label: t('settings'), icon: Settings },
-      ];
+    : [];
 
   return (
     <div className="min-h-screen bg-[#f2f7f4] flex">

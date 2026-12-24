@@ -17,7 +17,6 @@ export function MemberProfilePage() {
 
   const [openSavings, setOpenSavings] = useState(true);
   const [openShares, setOpenShares] = useState(false);
-  const [openDps, setOpenDps] = useState(false);
   const [openLoans, setOpenLoans] = useState(true);
 
   const { data: member, isLoading } = useQuery({
@@ -35,12 +34,6 @@ export function MemberProfilePage() {
   const { data: shareTx = [] } = useQuery({
     queryKey: ['share-tx', id],
     queryFn: () => somitiService.getShareTransactions(id),
-    enabled: Boolean(id),
-  });
-
-  const { data: dpsAccounts = [] } = useQuery({
-    queryKey: ['dps-accounts', id],
-    queryFn: () => somitiService.getDpsAccounts(id),
     enabled: Boolean(id),
   });
 
@@ -217,40 +210,6 @@ export function MemberProfilePage() {
                   <div className="text-right">
                     <p className="font-bold text-[#087443]">{money(tx.total_amount)}</p>
                     <p className="text-[10px] text-slate-500">{money(tx.balance_after)}</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Expandable: DPS */}
-      <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
-        <button
-          onClick={() => setOpenDps((v) => !v)}
-          className="w-full px-4 py-3.5 flex items-center justify-between text-left"
-        >
-          <div>
-            <p className="text-sm font-bold text-slate-900">{t('dpsFdr')}</p>
-            <p className="text-[11px] text-slate-500">{num(dpsAccounts.length)} {lang === 'bn' ? 'টি হিসাব' : 'accounts'}</p>
-          </div>
-          {openDps ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
-        </button>
-        {openDps && (
-          <div className="border-t border-slate-100 p-4 space-y-2.5 text-xs">
-            {dpsAccounts.length === 0 ? (
-              <p className="text-slate-500 text-center">{t('noData')}</p>
-            ) : (
-              dpsAccounts.map((acc) => (
-                <div key={acc.id} className="p-3 rounded-xl bg-slate-50 space-y-1 tabular-nums">
-                  <div className="flex justify-between font-bold text-slate-900">
-                    <span>{acc.account_no} ({acc.account_type.toUpperCase()})</span>
-                    <span>{money(acc.total_deposited)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500">
-                    <span>{lang === 'bn' ? 'মাসিক কিস্তি' : 'Monthly'}: {money(acc.monthly_amount)}</span>
-                    <span>{lang === 'bn' ? 'মেয়াদ' : 'Maturity'}: {date(acc.maturity_date)}</span>
                   </div>
                 </div>
               ))

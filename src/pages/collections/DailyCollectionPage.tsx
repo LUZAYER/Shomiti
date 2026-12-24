@@ -23,11 +23,6 @@ export function DailyCollectionPage() {
     queryFn: () => somitiService.getLoans(),
   });
 
-  const { data: dpsAccounts = [] } = useQuery({
-    queryKey: ['dps-accounts'],
-    queryFn: () => somitiService.getDpsAccounts(),
-  });
-
   const { data: collections = [], isLoading } = useQuery({
     queryKey: ['collections'],
     queryFn: () => somitiService.getCollections(),
@@ -40,7 +35,6 @@ export function DailyCollectionPage() {
   const [colDate, setColDate] = useState(new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState('');
   const [loanId, setLoanId] = useState('');
-  const [dpsId, setDpsId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [lastReceipt, setLastReceipt] = useState<{ receipt_no: string; amount: number; member: string; type: string } | null>(null);
 
@@ -50,13 +44,10 @@ export function DailyCollectionPage() {
   }, [searchParams]);
 
   const memberLoans = loans.filter((l) => l.member_id === memberId && l.status === 'disbursed');
-  const memberDps = dpsAccounts.filter((d) => d.member_id === memberId && d.status === 'active');
 
   const typeLabels: Record<string, string> = {
     general_savings: lang === 'bn' ? 'সাধারণ সঞ্চয়' : 'General Savings',
     monthly_savings: lang === 'bn' ? 'মাসিক সঞ্চয়' : 'Monthly Savings',
-    dps: lang === 'bn' ? 'ডিপিএস কিস্তি' : 'DPS Deposit',
-    fdr: lang === 'bn' ? 'এফডিআর জমা' : 'FDR Deposit',
     share: lang === 'bn' ? 'শেয়ার ক্রয়' : 'Share Purchase',
     loan_installment: lang === 'bn' ? 'লোনের কিস্তি' : 'Loan Installment',
     other: lang === 'bn' ? 'অন্যান্য' : 'Other',
@@ -75,7 +66,6 @@ export function DailyCollectionPage() {
         payment_method: paymentMethod,
         description: description || undefined,
         loan_id: colType === 'loan_installment' ? loanId || undefined : undefined,
-        dps_account_id: colType === 'dps' || colType === 'fdr' ? dpsId || undefined : undefined,
       });
       const member = members.find((m) => m.id === memberId);
       setLastReceipt({
@@ -216,26 +206,6 @@ export function DailyCollectionPage() {
               {memberLoans.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.loan_no} — {lang === 'bn' ? 'বাকি' : 'Due'} {money(l.outstanding_balance)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {(colType === 'dps' || colType === 'fdr') && memberDps.length > 0 && (
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {lang === 'bn' ? 'ডিপিএস / এফডিআর হিসাব' : 'DPS / FDR Account'}
-            </label>
-            <select
-              value={dpsId}
-              onChange={(e) => setDpsId(e.target.value)}
-              className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm bg-white"
-            >
-              <option value="">{lang === 'bn' ? 'হিসাব নির্বাচন করুন' : 'Select account'}</option>
-              {memberDps.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.account_no} — {money(d.monthly_amount)}
                 </option>
               ))}
             </select>

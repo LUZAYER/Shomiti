@@ -20,7 +20,7 @@ export function MembersPage() {
   const handleExport = () => {
     exportToCsv(
       'somiti-members.csv',
-      ['Member ID', 'Name', 'Phone', 'Status', 'Joining Date', 'Savings', 'DPS', 'Shares', 'Loan Balance'],
+      ['Member ID', 'Name', 'Phone', 'Status', 'Joining Date', 'Savings', 'Shares', 'Loan Balance'],
       members.map((m) => [
         m.member_code,
         m.full_name,
@@ -28,7 +28,6 @@ export function MembersPage() {
         m.status,
         m.joining_date,
         m.savings_balance,
-        m.dps_balance,
         m.share_balance,
         m.loan_balance,
       ])

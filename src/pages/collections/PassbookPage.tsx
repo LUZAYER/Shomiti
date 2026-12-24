@@ -4,14 +4,102 @@ import { ChevronDown, ChevronUp, Loader2, Printer } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import type { Loan } from '@/types/database';
+
+function LoanAccordionSection({ loan, index }: { loan: Loan; index: number }) {
+  const { lang, money, num, date } = useLanguage();
+  const [open, setOpen] = useState(false);
+
+  const { data: repayments = [] } = useQuery({
+    queryKey: ['loan-repayments', loan.id],
+    queryFn: () => somitiService.getLoanRepayments(loan.id),
+    enabled: open,
+  });
+
+  const freqLabel =
+    loan.installment_frequency === 'daily'
+      ? lang === 'bn' ? 'দৈনিক লোন' : 'Daily Loan'
+      : loan.installment_frequency === 'weekly'
+        ? lang === 'bn' ? 'সাপ্তাহিক লোন' : 'Weekly Loan'
+        : lang === 'bn' ? 'মাসিক লোন' : 'Monthly Loan';
+
+  const title = `${lang === 'bn' ? 'লোন' : 'Loan'} ${num(index + 1)} · ${freqLabel}`;
+
+  return (
+    <>
+      <div className="bg-white/90 border border-slate-200/70 rounded-2xl p-4 space-y-2.5 tabular-nums">
+        <h3 className="text-[15px] font-bold text-slate-900">{title}</h3>
+        <div className="space-y-1.5 text-sm">
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-500">{lang === 'bn' ? 'লোন' : 'Loan'}</span>
+            <span className="font-bold text-slate-900 text-right">
+              {money(loan.principal_amount)} · {date(loan.disbursed_date || loan.application_date)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">{lang === 'bn' ? 'কিস্তি' : 'Installment'}</span>
+            <span className="font-bold text-slate-900">{money(loan.installment_amount)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">{lang === 'bn' ? 'লোন স্থিতি' : 'Loan Balance'}</span>
+            <span className="font-bold text-slate-900">{money(loan.outstanding_balance)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">{lang === 'bn' ? 'অবস্থা' : 'Status'}</span>
+            <span className="font-semibold text-[#087443] uppercase text-xs">{loan.status}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white/90 border border-slate-200/70 rounded-2xl overflow-hidden">
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="w-full px-4 py-3.5 flex items-center justify-between text-left"
+        >
+          <div>
+            <p className="text-[15px] font-bold text-slate-900">
+              {lang === 'bn' ? `লোন ${num(index + 1)} — কিস্তির হিসাব` : `Loan ${index + 1} — Repayments`}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {num(repayments.length)} {lang === 'bn' ? 'টি লেনদেন' : 'transactions'}
+            </p>
+          </div>
+          {open ? (
+            <ChevronUp className="h-5 w-5 text-slate-600" />
+          ) : (
+            <ChevronDown className="h-5 w-5 text-slate-600" />
+          )}
+        </button>
+        {open && (
+          <div className="border-t border-slate-100 divide-y divide-slate-100">
+            {repayments.length === 0 ? (
+              <p className="p-4 text-xs text-slate-500 text-center">
+                {lang === 'bn' ? 'কোনো কিস্তি জমা হয়নি' : 'No repayments yet'}
+              </p>
+            ) : (
+              repayments.map((rp) => (
+                <div key={rp.id} className="px-4 py-3 flex items-center justify-between text-sm tabular-nums">
+                  <div>
+                    <p className="font-bold text-slate-900">{date(rp.payment_date)}</p>
+                    <p className="text-xs text-slate-500">{rp.receipt_no}</p>
+                  </div>
+                  <p className="font-bold text-[#087443]">+ {money(rp.amount)}</p>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
 
 export function PassbookPage() {
   const { user, isStaff } = useAuth();
   const { lang, t, money, num, date } = useLanguage();
   const [selectedId, setSelectedId] = useState('');
   const [openSavings, setOpenSavings] = useState(true);
-  const [openLoans, setOpenLoans] = useState(true);
-  const [openDps, setOpenDps] = useState(false);
+  const [openShares, setOpenShares] = useState(false);
 
   const { data: members = [], isLoading } = useQuery({
     queryKey: ['members'],
@@ -28,29 +116,29 @@ export function PassbookPage() {
     enabled: Boolean(activeMember?.id),
   });
 
+  const { data: shareTx = [] } = useQuery({
+    queryKey: ['share-tx', activeMember?.id],
+    queryFn: () => somitiService.getShareTransactions(activeMember!.id),
+    enabled: Boolean(activeMember?.id),
+  });
+
   const { data: loans = [] } = useQuery({
     queryKey: ['loans', activeMember?.id],
     queryFn: () => somitiService.getLoans(activeMember!.id),
     enabled: Boolean(activeMember?.id),
   });
 
-  const { data: dpsAccounts = [] } = useQuery({
-    queryKey: ['dps-accounts', activeMember?.id],
-    queryFn: () => somitiService.getDpsAccounts(activeMember!.id),
-    enabled: Boolean(activeMember?.id),
-  });
-
   if (isLoading) {
     return (
-      <div className="py-14 flex justify-center">
+      <div className="py-16 flex justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-[#087443]" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-3.5 max-w-2xl mx-auto">
-      {isStaff && (
+    <div className="space-y-3.5 max-w-lg mx-auto">
+      {isStaff && members.length > 0 && (
         <div className="flex gap-2 no-print">
           <select
             value={activeMember?.id || ''}
@@ -73,122 +161,151 @@ export function PassbookPage() {
       )}
 
       {!activeMember ? (
-        <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500">{t('noData')}</div>
+        <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200/70">
+          {t('noData')}
+        </div>
       ) : (
         <>
-          <div className="bg-white border border-slate-100 rounded-2xl p-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">{activeMember.full_name}</h2>
-                <p className="text-xs text-slate-500 mt-0.5">{t('memberId')}: {activeMember.member_code}</p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+          {/* Card 1: Member Identity (matches screenshot 1) */}
+          <div className="bg-white/90 border border-slate-200/70 rounded-2xl p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-[17px] font-bold text-slate-900">{activeMember.full_name}</h2>
+              <span className="px-3.5 py-1.5 rounded-xl bg-[#f5faf6] border border-slate-300/80 text-xs font-semibold text-slate-700 shrink-0">
                 {lang === 'bn' ? 'হিসাব ১' : 'Account 1'}
               </span>
             </div>
-            <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600">
-              <span>{lang === 'bn' ? 'ভর্তি' : 'Joined'}</span>
-              <span className="font-semibold text-slate-900">{date(activeMember.joining_date)}</span>
-            </div>
-          </div>
-
-          <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2 text-sm tabular-nums">
-            <h3 className="font-bold text-slate-900">{lang === 'bn' ? 'সঞ্চয়' : 'Savings'}</h3>
-            <div className="flex justify-between">
-              <span className="text-slate-600">{lang === 'bn' ? 'সাধারণ সঞ্চয়' : 'General Savings'}</span>
-              <span className="font-bold">{money(activeMember.savings_balance)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-600">{t('shares')}</span>
-              <span className="font-bold">
-                {num(activeMember.share_count)} • {money(activeMember.share_balance)}
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
-            <button onClick={() => setOpenSavings((v) => !v)} className="w-full px-4 py-3.5 flex justify-between items-center">
-              <div className="text-left">
-                <p className="text-sm font-bold text-slate-900">{lang === 'bn' ? 'সাধারণ সঞ্চয়ের লেনদেন' : 'Savings Transactions'}</p>
-                <p className="text-[11px] text-slate-500">{num(savingsTx.length)} {lang === 'bn' ? 'টি লেনদেন' : 'entries'}</p>
+            <div className="mt-3 space-y-1.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t('memberId')}</span>
+                <span className="font-bold text-slate-900">{activeMember.member_code}</span>
               </div>
-              {openSavings ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              <div className="flex justify-between">
+                <span className="text-slate-500">{lang === 'bn' ? 'ভর্তি' : 'Joined'}</span>
+                <span className="font-bold text-slate-900">{date(activeMember.joining_date)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Savings Summary (matches screenshot 1) */}
+          <div className="bg-white/90 border border-slate-200/70 rounded-2xl p-4 space-y-2.5 tabular-nums">
+            <h3 className="text-[15px] font-bold text-slate-900">{lang === 'bn' ? 'সঞ্চয়' : 'Savings'}</h3>
+            <div className="space-y-1.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">{lang === 'bn' ? 'সাধারণ সঞ্চয়' : 'General Savings'}</span>
+                <span className="font-bold text-slate-900">{money(activeMember.savings_balance)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t('shares')}</span>
+                <span className="font-bold text-slate-900">
+                  {num(activeMember.share_count)} · {money(activeMember.share_balance)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Expandable Savings Transactions (matches screenshot 1) */}
+          <div className="bg-white/90 border border-slate-200/70 rounded-2xl overflow-hidden">
+            <button
+              onClick={() => setOpenSavings((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left"
+            >
+              <div>
+                <p className="text-[15px] font-bold text-slate-900">
+                  {lang === 'bn' ? 'সাধারণ সঞ্চয়ের লেনদেন' : 'General Savings Transactions'}
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {num(savingsTx.length)} {lang === 'bn' ? 'টি লেনদেন' : 'transactions'}
+                </p>
+              </div>
+              {openSavings ? (
+                <ChevronUp className="h-5 w-5 text-slate-600" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-600" />
+              )}
             </button>
             {openSavings && (
-              <div className="border-t border-slate-100 divide-y divide-slate-50">
-                {savingsTx.map((tx) => (
-                  <div key={tx.id} className="px-4 py-3 flex justify-between text-xs tabular-nums">
-                    <div>
-                      <p className="font-bold text-slate-800">{date(tx.tx_date)}</p>
-                      <p className="text-slate-500">{tx.tx_type === 'deposit' ? (lang === 'bn' ? 'জমা' : 'Deposit') : (lang === 'bn' ? 'উত্তোলন' : 'Withdraw')}</p>
+              <div className="border-t border-slate-100 divide-y divide-slate-100">
+                {savingsTx.length === 0 ? (
+                  <p className="p-4 text-xs text-slate-500 text-center">
+                    {lang === 'bn' ? 'কোনো লেনদেন নেই' : 'No transactions yet'}
+                  </p>
+                ) : (
+                  savingsTx.map((tx) => (
+                    <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between text-sm tabular-nums">
+                      <div>
+                        <p className="font-bold text-slate-900">{date(tx.tx_date)}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {tx.tx_type === 'withdrawal'
+                            ? lang === 'bn' ? 'উত্তোলন' : 'Withdraw'
+                            : lang === 'bn' ? 'জমা' : 'Deposit'}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-bold ${tx.tx_type === 'withdrawal' ? 'text-rose-600' : 'text-[#087443]'}`}>
+                          {tx.tx_type === 'withdrawal' ? '- ' : '+ '}
+                          {money(tx.amount)}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {lang === 'bn' ? 'জের' : 'Bal'} {money(tx.balance_after)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className={`font-bold ${tx.tx_type === 'deposit' ? 'text-[#087443]' : 'text-rose-600'}`}>
-                        {tx.tx_type === 'deposit' ? '+' : '-'} {money(tx.amount)}
-                      </p>
-                      <p className="text-[10px] text-slate-500">{lang === 'bn' ? 'জের' : 'Bal'} {money(tx.balance_after)}</p>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
-            <button onClick={() => setOpenDps((v) => !v)} className="w-full px-4 py-3.5 flex justify-between items-center">
-              <div className="text-left">
-                <p className="text-sm font-bold text-slate-900">{t('dpsFdr')}</p>
-                <p className="text-[11px] text-slate-500">{num(dpsAccounts.length)} {lang === 'bn' ? 'টি হিসাব' : 'accounts'}</p>
+          {/* Card 4: Expandable Share Transactions (matches screenshot 2) */}
+          <div className="bg-white/90 border border-slate-200/70 rounded-2xl overflow-hidden">
+            <button
+              onClick={() => setOpenShares((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left"
+            >
+              <div>
+                <p className="text-[15px] font-bold text-slate-900">
+                  {lang === 'bn' ? 'শেয়ারের লেনদেন' : 'Share Transactions'}
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {num(shareTx.length)} {lang === 'bn' ? 'টি লেনদেন' : 'transactions'}
+                </p>
               </div>
-              {openDps ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              {openShares ? (
+                <ChevronUp className="h-5 w-5 text-slate-600" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-600" />
+              )}
             </button>
-            {openDps && (
-              <div className="border-t border-slate-100 p-4 space-y-2 text-xs tabular-nums">
-                {dpsAccounts.map((d) => (
-                  <div key={d.id} className="bg-slate-50 rounded-xl p-3 space-y-1">
-                    <div className="flex justify-between font-bold">
-                      <span>{d.account_no}</span>
-                      <span>{money(d.total_deposited)}</span>
+            {openShares && (
+              <div className="border-t border-slate-100 divide-y divide-slate-100">
+                {shareTx.length === 0 ? (
+                  <p className="p-4 text-xs text-slate-500 text-center">
+                    {lang === 'bn' ? 'কোনো লেনদেন নেই' : 'No transactions yet'}
+                  </p>
+                ) : (
+                  shareTx.map((tx) => (
+                    <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between text-sm tabular-nums">
+                      <div>
+                        <p className="font-bold text-slate-900">{date(tx.tx_date)}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{num(tx.share_count)} shares</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-[#087443]">+ {money(tx.total_amount)}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {lang === 'bn' ? 'জের' : 'Bal'} {money(tx.balance_after)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex justify-between text-slate-500">
-                      <span>{lang === 'bn' ? 'মাসিক কিস্তি' : 'Monthly'}: {money(d.monthly_amount)}</span>
-                      <span>{lang === 'bn' ? 'মেয়াদোত্তীর্ণ' : 'Maturity'}: {date(d.maturity_date)}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
-            <button onClick={() => setOpenLoans((v) => !v)} className="w-full px-4 py-3.5 flex justify-between items-center">
-              <div className="text-left">
-                <p className="text-sm font-bold text-slate-900">{t('loans')}</p>
-                <p className="text-[11px] text-slate-500">{num(loans.length)} {lang === 'bn' ? 'টি লোন' : 'loans'}</p>
-              </div>
-              {openLoans ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-            {openLoans && (
-              <div className="border-t border-slate-100 p-4 space-y-2 text-xs tabular-nums">
-                {loans.map((l) => (
-                  <div key={l.id} className="bg-slate-50 rounded-xl p-3 space-y-1">
-                    <div className="flex justify-between font-bold">
-                      <span>{l.loan_no}</span>
-                      <span>{money(l.principal_amount)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>{lang === 'bn' ? 'কিস্তি' : 'Installment'}</span>
-                      <span>{money(l.installment_amount)}</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-amber-700">
-                      <span>{lang === 'bn' ? 'লোন স্থিতি' : 'Outstanding'}</span>
-                      <span>{money(l.outstanding_balance)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Individual Loan Accounts + Repayment Accordions */}
+          {loans.map((loan, idx) => (
+            <LoanAccordionSection key={loan.id} loan={loan} index={idx} />
+          ))}
         </>
       )}
     </div>

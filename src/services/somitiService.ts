@@ -380,6 +380,38 @@ export const somitiService = {
     return (data ?? []) as ShareTransaction[];
   },
 
+  async getDpsTransactions(dpsAccountId: string) {
+    const { data, error } = await supabase
+      .from('sh_dps_transactions')
+      .select('*')
+      .eq('dps_account_id', dpsAccountId)
+      .order('tx_date', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as Array<{
+      id: string;
+      tx_date: string;
+      amount: number;
+      balance_after: number;
+      description: string | null;
+    }>;
+  },
+
+  async getLoanRepayments(loanId: string) {
+    const { data, error } = await supabase
+      .from('sh_loan_repayments')
+      .select('*')
+      .eq('loan_id', loanId)
+      .order('payment_date', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as Array<{
+      id: string;
+      payment_date: string;
+      amount: number;
+      receipt_no: string;
+      description: string | null;
+    }>;
+  },
+
   // Accounting & Cash Transactions
   async getChartOfAccounts(): Promise<ChartOfAccount[]> {
     const { data, error } = await supabase.from('sh_chart_of_accounts').select('*').order('code');
@@ -539,7 +571,6 @@ export const somitiService = {
     const [
       membersRes,
       loansRes,
-      dpsRes,
       collectionsRes,
       cashTxRes,
       coaRes,
@@ -548,7 +579,6 @@ export const somitiService = {
     ] = await Promise.all([
       supabase.from('sh_members').select('*'),
       supabase.from('sh_loans').select('*'),
-      supabase.from('sh_dps_accounts').select('*'),
       supabase.from('sh_collection_items').select('*').gte('collection_date', monthStart),
       supabase.from('sh_cash_transactions').select('*').gte('tx_date', monthStart),
       supabase.from('sh_chart_of_accounts').select('*'),
@@ -558,7 +588,6 @@ export const somitiService = {
 
     const members = (membersRes.data ?? []) as Member[];
     const loans = (loansRes.data ?? []) as Loan[];
-    const dpsAccounts = (dpsRes.data ?? []) as DpsAccount[];
     const collections = (collectionsRes.data ?? []) as CollectionItem[];
     const cashTx = (cashTxRes.data ?? []) as CashTransaction[];
     const coa = (coaRes.data ?? []) as ChartOfAccount[];
@@ -567,8 +596,6 @@ export const somitiService = {
 
     const activeMembers = members.filter((m) => m.status === 'active');
     const totalSavings = members.reduce((s, m) => s + Number(m.savings_balance || 0), 0);
-    const totalDps = members.reduce((s, m) => s + Number(m.dps_balance || 0), 0);
-    const totalFdr = members.reduce((s, m) => s + Number(m.fdr_balance || 0), 0);
     const totalShare = members.reduce((s, m) => s + Number(m.share_balance || 0), 0);
 
     const activeLoans = loans.filter((l) => l.status === 'disbursed');
@@ -631,10 +658,8 @@ export const somitiService = {
       totalMembers: members.length,
       activeMembersCount: activeMembers.length,
       totalSavings,
-      totalDps,
-      totalFdr,
       totalShare,
-      totalDepositsAll: totalSavings + totalDps + totalFdr + totalShare,
+      totalDepositsAll: totalSavings + totalShare,
       cashInHand,
       bankBalance,
       cashAndBank: cashInHand + bankBalance,
@@ -643,8 +668,6 @@ export const somitiService = {
       totalLoanDisbursed,
       overdueCount: overdueInstallments.length,
       overdueAmount: overdueInstallments.reduce((s, i) => s + Number(i.total_due - i.paid_amount), 0),
-      dpsCount: dpsAccounts.filter((d) => d.account_type === 'dps' && d.status === 'active').length,
-      fdrCount: dpsAccounts.filter((d) => d.account_type === 'fdr' && d.status === 'active').length,
       loanGeneral: loanByType('general'),
       loanCc: loanByType('cc'),
       loanSpecial: loanByType('special'),
@@ -652,7 +675,6 @@ export const somitiService = {
         totalCollection: sumCol(todayCol),
         savingsDeposit: sumCol(todayCol, ['general_savings', 'monthly_savings']),
         loanRepayment: sumCol(todayCol, ['loan_installment']),
-        dpsDeposit: sumCol(todayCol, ['dps', 'fdr']),
         shareDeposit: sumCol(todayCol, ['share']),
         loanDisbursed: todayDisbursed,
         withdrawal: todayWithdrawal,
@@ -664,7 +686,6 @@ export const somitiService = {
         totalCollection: sumCol(collections),
         savingsDeposit: sumCol(collections, ['general_savings', 'monthly_savings']),
         loanRepayment: sumCol(collections, ['loan_installment']),
-        dpsDeposit: sumCol(collections, ['dps', 'fdr']),
         shareDeposit: sumCol(collections, ['share']),
         loanDisbursed: monthDisbursed,
         withdrawal: monthWithdrawal,

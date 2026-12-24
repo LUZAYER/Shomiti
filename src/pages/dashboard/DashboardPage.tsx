@@ -6,7 +6,6 @@ import {
   Users,
   UserPlus,
   HandCoins,
-  PiggyBank,
   CalendarCheck,
   MinusCircle,
   PlusCircle,
@@ -40,7 +39,6 @@ export function DashboardPage() {
     { to: '/members', label: t('members'), icon: Users, bg: 'bg-blue-50 text-blue-600' },
     { to: '/members/new', label: t('newMember'), icon: UserPlus, bg: 'bg-violet-50 text-violet-600' },
     { to: '/loans', label: t('loans'), icon: HandCoins, bg: 'bg-amber-50 text-amber-600' },
-    { to: '/dps', label: t('dpsFdr'), icon: PiggyBank, bg: 'bg-teal-50 text-teal-600' },
     { to: '/today-accounts', label: t('todayAccounts'), icon: CalendarCheck, bg: 'bg-sky-50 text-sky-600' },
     { to: '/expenses', label: t('expenses'), icon: MinusCircle, bg: 'bg-rose-50 text-rose-600' },
     { to: '/income', label: t('income'), icon: PlusCircle, bg: 'bg-green-50 text-green-600' },
@@ -141,7 +139,7 @@ export function DashboardPage() {
             {money(data.totalDepositsAll)}
           </p>
           <p className="text-[10px] text-slate-400 mt-0.5">
-            {lang === 'bn' ? 'সঞ্চয়, ডিপিএস, এফডিআর ও শেয়ার' : 'Savings, DPS, FDR & Shares'}
+            {lang === 'bn' ? 'সঞ্চয় ও শেয়ার' : 'Savings & Shares'}
           </p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl p-3.5">
@@ -163,8 +161,6 @@ export function DashboardPage() {
             { label: t('generalLoan'), sub: money(data.loanGeneral.outstanding), count: `${num(data.loanGeneral.count)} ${lang === 'bn' ? 'টি' : ''}` },
             { label: t('ccLoan'), sub: money(data.loanCc.outstanding), count: `${num(data.loanCc.count)} ${lang === 'bn' ? 'টি' : ''}` },
             { label: t('specialLoan'), sub: money(data.loanSpecial.outstanding), count: `${num(data.loanSpecial.count)} ${lang === 'bn' ? 'টি' : ''}` },
-            { label: t('dps'), sub: money(data.totalDps), count: `${num(data.dpsCount)} ${lang === 'bn' ? 'টি' : ''}` },
-            { label: t('fdr'), sub: money(data.totalFdr), count: `${num(data.fdrCount)} ${lang === 'bn' ? 'টি' : ''}` },
           ].map((row) => (
             <div key={row.label} className="flex items-center justify-between py-2.5">
               <div>
@@ -231,11 +227,6 @@ export function DashboardPage() {
               <td className="py-2 text-slate-600">{t('loanRepayment')}</td>
               <td className="py-2 text-right">{money(data.today.loanRepayment)}</td>
               <td className="py-2 text-right">{money(data.month.loanRepayment)}</td>
-            </tr>
-            <tr>
-              <td className="py-2 text-slate-600">{t('dpsDeposit')}</td>
-              <td className="py-2 text-right">{money(data.today.dpsDeposit)}</td>
-              <td className="py-2 text-right">{money(data.month.dpsDeposit)}</td>
             </tr>
             <tr>
               <td className="py-2 text-slate-600">{t('shareDeposit')}</td>
