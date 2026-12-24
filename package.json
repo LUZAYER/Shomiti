@@ -11,6 +11,7 @@
     "test": "node --experimental-strip-types --test src/lib/calculations/finance.test.ts"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.4.3",
     "@hookform/resolvers": "^5.2.1",
     "@supabase/supabase-js": "^2.57.4",

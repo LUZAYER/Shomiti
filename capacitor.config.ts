@@ -5,6 +5,8 @@ const config: CapacitorConfig = {
   appName: 'Somiti Hisab',
   webDir: 'dist',
   server: {
+    url: 'https://shomiti-murex.vercel.app',
+    cleartext: false,
     androidScheme: 'https'
   },
   plugins: {
