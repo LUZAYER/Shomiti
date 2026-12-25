@@ -11,6 +11,7 @@ interface AuthContextValue {
   loading: boolean;
   isStaff: boolean;
   isAdmin: boolean;
+  isReadOnly: boolean;
   isPending: boolean;
   isInactive: boolean;
   signIn: (phoneOrId: string, password: string, mode: 'staff' | 'member') => Promise<void>;
@@ -152,8 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, loadProfile]);
 
   const role = profile?.role ?? 'member';
-  const isStaff = ['super_admin', 'admin', 'accountant', 'collection_officer', 'employee'].includes(role);
+  const isStaff = ['super_admin', 'admin', 'accountant', 'collection_officer', 'employee', 'viewer'].includes(role);
   const isAdmin = ['super_admin', 'admin'].includes(role);
+  const isReadOnly = role === 'viewer';
   const isPending = profile?.status === 'pending';
   const isInactive = profile?.status === 'inactive' || profile?.status === 'suspended';
 
@@ -167,6 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isStaff,
         isAdmin,
+        isReadOnly,
         isPending,
         isInactive,
         signIn,

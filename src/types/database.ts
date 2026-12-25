@@ -4,6 +4,7 @@ export type UserRole =
   | 'accountant'
   | 'collection_officer'
   | 'employee'
+  | 'viewer'
   | 'member';
 
 export interface Organization {

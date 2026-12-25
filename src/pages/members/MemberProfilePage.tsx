@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X, ShieldCheck, ShieldOff } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X, ShieldCheck, Eye } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -50,28 +50,25 @@ export function MemberProfilePage() {
   });
 
   const isMemberAdmin = linkedRole === 'admin' || linkedRole === 'super_admin';
+  const isMemberViewer = linkedRole === 'viewer';
 
-  const handleToggleAdmin = async () => {
-    if (!member || !member.user_id) return;
-    const nextRole = isMemberAdmin ? 'member' : 'admin';
+  const handleSetRole = async (nextRole: 'admin' | 'viewer' | 'member') => {
+    if (!member || !member.user_id || linkedRole === nextRole) return;
+    const labels: Record<string, string> = {
+      admin: lang === 'bn' ? 'পূর্ণ অ্যাডমিন (Full Admin)' : 'Full Admin',
+      viewer: lang === 'bn' ? 'প্রিভিউ অ্যাডমিন (শুধু দেখার অনুমতি)' : 'Preview Admin (Read-Only)',
+      member: lang === 'bn' ? 'সাধারণ সদস্য (Member)' : 'Member',
+    };
     const ok = window.confirm(
-      nextRole === 'admin'
-        ? lang === 'bn'
-          ? `"${member.full_name}" কে অ্যাডমিন (Admin) বানাতে চান? তিনি সকল সদস্য ও হিসাব পরিচালনা করতে পারবেন।`
-          : `Promote "${member.full_name}" to Admin?`
-        : lang === 'bn'
-          ? `"${member.full_name}" এর অ্যাডমিন ক্ষমতা সরিয়ে নিতে চান?`
-          : `Remove Admin access from "${member.full_name}"?`
+      lang === 'bn'
+        ? `"${member.full_name}" এর ভূমিকা "${labels[nextRole]}" হিসেবে নির্ধারণ করতে চান?`
+        : `Set "${member.full_name}" role to ${labels[nextRole]}?`
     );
     if (!ok) return;
     try {
       await somitiService.setMemberRole(member.id, nextRole);
       await queryClient.invalidateQueries({ queryKey: ['member-role', member.user_id] });
-      showToast(
-        nextRole === 'admin'
-          ? lang === 'bn' ? 'অ্যাডমিন করা হয়েছে' : 'Promoted to Admin'
-          : lang === 'bn' ? 'অ্যাডমিন ক্ষমতা সরানো হয়েছে' : 'Admin access removed'
-      );
+      showToast(lang === 'bn' ? `ভূমিকা আপডেট: ${labels[nextRole]}` : `Role updated: ${labels[nextRole]}`);
     } catch (err: any) {
       showToast(err?.message || 'Failed', 'error');
     }
@@ -149,6 +146,11 @@ export function MemberProfilePage() {
                   {lang === 'bn' ? 'অ্যাডমিন' : 'ADMIN'}
                 </span>
               )}
+              {isMemberViewer && (
+                <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">
+                  {lang === 'bn' ? 'প্রিভিউ (শুধু দেখা)' : 'PREVIEW (READ-ONLY)'}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">{member.phone}</p>
           </div>
@@ -212,28 +214,6 @@ export function MemberProfilePage() {
                 : lang === 'bn' ? 'সক্রিয়' : 'Activate'}
             </button>
           )}
-          {isAdmin && member.user_id && member.status === 'active' && linkedRole !== 'super_admin' && (
-            <button
-              onClick={handleToggleAdmin}
-              className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
-                isMemberAdmin
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-indigo-200 bg-indigo-50 text-indigo-700'
-              }`}
-            >
-              {isMemberAdmin ? (
-                <>
-                  <ShieldOff className="h-3.5 w-3.5" />
-                  {lang === 'bn' ? 'অ্যাডমিন সরান' : 'Remove Admin'}
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  {lang === 'bn' ? 'অ্যাডমিন বানান' : 'Make Admin'}
-                </>
-              )}
-            </button>
-          )}
           {isAdmin && (
             <button
               onClick={handleDelete}
@@ -244,6 +224,49 @@ export function MemberProfilePage() {
             </button>
           )}
         </div>
+
+        {/* Admin Role Control (Member / Read-Only Preview / Full Admin) */}
+        {isAdmin && member.user_id && member.status === 'active' && linkedRole !== 'super_admin' && (
+          <div className="mt-3 pt-3 border-t border-slate-100 no-print">
+            <p className="text-[11px] font-semibold text-slate-500 mb-2">
+              {lang === 'bn' ? 'অ্যাক্সেস / ভূমিকা পরিবর্তন করুন' : 'Access / Role Control'}
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                onClick={() => handleSetRole('member')}
+                className={`h-9 rounded-xl text-[11px] font-semibold border transition-colors ${
+                  linkedRole === 'member'
+                    ? 'bg-emerald-50 border-[#087443] text-[#087443]'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                {lang === 'bn' ? 'সদস্য' : 'Member'}
+              </button>
+              <button
+                onClick={() => handleSetRole('viewer')}
+                className={`h-9 rounded-xl text-[11px] font-semibold border flex items-center justify-center gap-1 transition-colors ${
+                  isMemberViewer
+                    ? 'bg-sky-50 border-sky-600 text-sky-700'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {lang === 'bn' ? 'প্রিভিউ' : 'Preview'}
+              </button>
+              <button
+                onClick={() => handleSetRole('admin')}
+                className={`h-9 rounded-xl text-[11px] font-semibold border flex items-center justify-center gap-1 transition-colors ${
+                  isMemberAdmin
+                    ? 'bg-indigo-50 border-indigo-600 text-indigo-700'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Savings Summary Card */}

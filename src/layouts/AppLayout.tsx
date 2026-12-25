@@ -28,7 +28,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useQueryClient } from '@tanstack/react-query';
 
 export function AppLayout() {
-  const { org, profile, isStaff, signOut } = useAuth();
+  const { org, profile, isStaff, isReadOnly, signOut } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
@@ -137,6 +137,13 @@ export function AppLayout() {
               {t('offlineBanner')}
             </div>
           )}
+          {isReadOnly && (
+            <div className="bg-sky-600 text-white text-xs py-1.5 px-4 text-center font-medium">
+              {lang === 'bn'
+                ? 'প্রিভিউ মোড: আপনি সকল তথ্য দেখতে পারবেন, কিন্তু কোনো পরিবর্তন করতে পারবেন না।'
+                : 'Preview Mode: You have read-only access to view all data.'}
+            </div>
+          )}
         </header>
 
         <main className="max-w-lg mx-auto px-3.5 pt-2 pb-10">
@@ -152,6 +159,7 @@ export function AppLayout() {
     accountant: lang === 'bn' ? 'হিসাবরক্ষক' : 'Accountant',
     collection_officer: lang === 'bn' ? 'কালেকশন অফিসার' : 'Collection Officer',
     employee: lang === 'bn' ? 'কর্মচারী' : 'Employee',
+    viewer: lang === 'bn' ? 'প্রিভিউ অ্যাডমিন (শুধু দেখা)' : 'Preview Admin (Read-Only)',
     member: lang === 'bn' ? 'সদস্য' : 'Member',
   };
 
@@ -298,6 +306,13 @@ export function AppLayout() {
             <div className="bg-amber-500 text-white text-xs py-1.5 px-4 flex items-center justify-center gap-2">
               <WifiOff className="h-3.5 w-3.5" />
               {t('offlineBanner')}
+            </div>
+          )}
+          {isReadOnly && (
+            <div className="bg-sky-600 text-white text-xs py-1.5 px-4 text-center font-medium">
+              {lang === 'bn'
+                ? 'প্রিভিউ মোড: আপনি সকল তথ্য দেখতে পারবেন, কিন্তু কোনো পরিবর্তন করতে পারবেন না।'
+                : 'Preview Mode: You have read-only access to view all data.'}
             </div>
           )}
         </header>

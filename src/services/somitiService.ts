@@ -166,7 +166,7 @@ export const somitiService = {
     return data?.role ?? null;
   },
 
-  async setMemberRole(memberId: string, role: 'admin' | 'member') {
+  async setMemberRole(memberId: string, role: 'admin' | 'viewer' | 'member') {
     const { data, error } = await supabase.rpc('sh_set_member_role', {
       p_member_id: memberId,
       p_role: role,
