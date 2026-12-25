@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X, ShieldCheck, ShieldOff } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -42,6 +42,40 @@ export function MemberProfilePage() {
     queryFn: () => somitiService.getLoans(id),
     enabled: Boolean(id),
   });
+
+  const { data: linkedRole } = useQuery({
+    queryKey: ['member-role', member?.user_id],
+    queryFn: () => somitiService.getMemberUserRole(member!.user_id!),
+    enabled: Boolean(isAdmin && member?.user_id),
+  });
+
+  const isMemberAdmin = linkedRole === 'admin' || linkedRole === 'super_admin';
+
+  const handleToggleAdmin = async () => {
+    if (!member || !member.user_id) return;
+    const nextRole = isMemberAdmin ? 'member' : 'admin';
+    const ok = window.confirm(
+      nextRole === 'admin'
+        ? lang === 'bn'
+          ? `"${member.full_name}" কে অ্যাডমিন (Admin) বানাতে চান? তিনি সকল সদস্য ও হিসাব পরিচালনা করতে পারবেন।`
+          : `Promote "${member.full_name}" to Admin?`
+        : lang === 'bn'
+          ? `"${member.full_name}" এর অ্যাডমিন ক্ষমতা সরিয়ে নিতে চান?`
+          : `Remove Admin access from "${member.full_name}"?`
+    );
+    if (!ok) return;
+    try {
+      await somitiService.setMemberRole(member.id, nextRole);
+      await queryClient.invalidateQueries({ queryKey: ['member-role', member.user_id] });
+      showToast(
+        nextRole === 'admin'
+          ? lang === 'bn' ? 'অ্যাডমিন করা হয়েছে' : 'Promoted to Admin'
+          : lang === 'bn' ? 'অ্যাডমিন ক্ষমতা সরানো হয়েছে' : 'Admin access removed'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed', 'error');
+    }
+  };
 
   const toggleStatus = async () => {
     if (!member) return;
@@ -108,7 +142,14 @@ export function MemberProfilePage() {
       <div className="bg-white border border-slate-100 rounded-2xl p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">{member.full_name}</h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-bold text-slate-900">{member.full_name}</h2>
+              {isMemberAdmin && (
+                <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                  {lang === 'bn' ? 'অ্যাডমিন' : 'ADMIN'}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 mt-0.5">{member.phone}</p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#087443] text-[11px] font-semibold border border-emerald-200">
@@ -169,6 +210,28 @@ export function MemberProfilePage() {
               {member.status === 'active'
                 ? lang === 'bn' ? 'নিষ্ক্রিয়' : 'Deactivate'
                 : lang === 'bn' ? 'সক্রিয়' : 'Activate'}
+            </button>
+          )}
+          {isAdmin && member.user_id && member.status === 'active' && linkedRole !== 'super_admin' && (
+            <button
+              onClick={handleToggleAdmin}
+              className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
+                isMemberAdmin
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+              }`}
+            >
+              {isMemberAdmin ? (
+                <>
+                  <ShieldOff className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'অ্যাডমিন সরান' : 'Remove Admin'}
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'অ্যাডমিন বানান' : 'Make Admin'}
+                </>
+              )}
             </button>
           )}
           {isAdmin && (

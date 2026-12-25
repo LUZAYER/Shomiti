@@ -156,6 +156,25 @@ export const somitiService = {
     if (error) throw error;
   },
 
+  async getMemberUserRole(userId: string): Promise<string | null> {
+    const { data, error } = await supabase
+      .from('sh_profiles')
+      .select('role')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.role ?? null;
+  },
+
+  async setMemberRole(memberId: string, role: 'admin' | 'member') {
+    const { data, error } = await supabase.rpc('sh_set_member_role', {
+      p_member_id: memberId,
+      p_role: role,
+    });
+    if (error) throw error;
+    return data;
+  },
+
   // Savings Transactions
   async getSavingsTransactions(memberId?: string): Promise<SavingsTransaction[]> {
     let q = supabase
