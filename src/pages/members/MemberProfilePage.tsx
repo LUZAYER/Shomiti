@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X, ShieldCheck, Eye } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X, ShieldCheck, Eye, KeyRound } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -51,6 +51,26 @@ export function MemberProfilePage() {
 
   const isMemberAdmin = linkedRole === 'admin' || linkedRole === 'super_admin';
   const isMemberViewer = linkedRole === 'viewer';
+
+  const handleResetPassword = async () => {
+    if (!member || !member.user_id) return;
+    const nextPass = window.prompt(
+      lang === 'bn'
+        ? `"${member.full_name}" এর জন্য নতুন পাসওয়ার্ড লিখুন (ন্যূনতম ৬ অক্ষর):`
+        : `Enter a new password for "${member.full_name}" (min 6 chars):`
+    );
+    if (!nextPass) return;
+    if (nextPass.length < 6) {
+      showToast(lang === 'bn' ? 'পাসওয়ার্ড ন্যূনতম ৬ অক্ষরের হতে হবে' : 'Password must be at least 6 characters', 'error');
+      return;
+    }
+    try {
+      await somitiService.adminResetMemberPassword(member.id, nextPass);
+      showToast(lang === 'bn' ? 'নতুন পাসওয়ার্ড সেট হয়েছে' : 'Password reset successfully');
+    } catch (err: any) {
+      showToast(err?.message || 'Reset failed', 'error');
+    }
+  };
 
   const handleSetRole = async (nextRole: 'admin' | 'viewer' | 'member') => {
     if (!member || !member.user_id || linkedRole === nextRole) return;
@@ -212,6 +232,15 @@ export function MemberProfilePage() {
               {member.status === 'active'
                 ? lang === 'bn' ? 'নিষ্ক্রিয়' : 'Deactivate'
                 : lang === 'bn' ? 'সক্রিয়' : 'Activate'}
+            </button>
+          )}
+          {isAdmin && member.user_id && (
+            <button
+              onClick={handleResetPassword}
+              className="h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'পাসওয়ার্ড বদল' : 'Reset Password'}
             </button>
           )}
           {isAdmin && (

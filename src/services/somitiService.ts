@@ -175,6 +175,15 @@ export const somitiService = {
     return data;
   },
 
+  async adminResetMemberPassword(memberId: string, newPassword: string) {
+    const { data, error } = await supabase.rpc('sh_admin_reset_member_password', {
+      p_member_id: memberId,
+      p_new_password: newPassword,
+    });
+    if (error) throw error;
+    return data;
+  },
+
   // Savings Transactions
   async getSavingsTransactions(memberId?: string): Promise<SavingsTransaction[]> {
     let q = supabase

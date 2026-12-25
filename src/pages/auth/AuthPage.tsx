@@ -249,19 +249,35 @@ export function AuthPage() {
         {/* Switch tabs */}
         <div className="mt-5 flex flex-col gap-2">
           {tab === 'login' ? (
-            <button
-              type="button"
-              onClick={() => {
-                setMode('member');
-                setTab('register');
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
-              className="w-full h-11 rounded-xl border border-[#087443]/30 bg-white text-[#087443] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-50"
-            >
-              <UserPlus className="h-4 w-4" />
-              {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন করুন' : 'Register as Member'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('member');
+                  setTab('register');
+                  setErrorMsg(null);
+                  setInfoMsg(null);
+                }}
+                className="w-full h-11 rounded-xl border border-[#087443]/30 bg-white text-[#087443] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-50"
+              >
+                <UserPlus className="h-4 w-4" />
+                {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন করুন' : 'Register as Member'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setInfoMsg(
+                    lang === 'bn'
+                      ? 'আপনার পাসওয়ার্ড পুনরুদ্ধারের জন্য সভাপতির সাথে যোগাযোগ করুন।'
+                      : 'Contact the President to recover your password'
+                  );
+                }}
+                className="text-xs text-slate-500 hover:text-[#087443] py-1.5 font-medium"
+              >
+                {t('forgotPassword')}
+              </button>
+            </>
           ) : (
             <button
               type="button"
