@@ -142,6 +142,20 @@ export const somitiService = {
     if (error) throw error;
   },
 
+  async reviewMemberRegistration(memberId: string, decision: 'approve' | 'decline') {
+    const { data, error } = await supabase.rpc('sh_review_member_registration', {
+      p_member_id: memberId,
+      p_decision: decision,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteMember(memberId: string) {
+    const { error } = await supabase.from('sh_members').delete().eq('id', memberId);
+    if (error) throw error;
+  },
+
   // Savings Transactions
   async getSavingsTransactions(memberId?: string): Promise<SavingsTransaction[]> {
     let q = supabase

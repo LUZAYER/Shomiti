@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Loader2, Printer, Wallet } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Printer, Wallet, Trash2, Check, X } from 'lucide-react';
 import { somitiService } from '@/services/somitiService';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -11,7 +11,7 @@ export function MemberProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isStaff } = useAuth();
+  const { isStaff, isAdmin } = useAuth();
   const { lang, t, money, num, date } = useLanguage();
   const { showToast } = useToast();
 
@@ -49,6 +49,40 @@ export function MemberProfilePage() {
     await somitiService.updateMemberStatus(member.id, next);
     await queryClient.invalidateQueries({ queryKey: ['member', id] });
     showToast(lang === 'bn' ? 'স্ট্যাটাস আপডেট হয়েছে' : 'Status updated');
+  };
+
+  const handleReview = async (decision: 'approve' | 'decline') => {
+    if (!member) return;
+    try {
+      await somitiService.reviewMemberRegistration(member.id, decision);
+      await queryClient.invalidateQueries();
+      showToast(
+        decision === 'approve'
+          ? lang === 'bn' ? 'সদস্য অনুমোদিত হয়েছে' : 'Member approved'
+          : lang === 'bn' ? 'নিবন্ধন প্রত্যাখ্যান হয়েছে' : 'Registration declined'
+      );
+      if (decision === 'decline') navigate('/members');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed', 'error');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!member) return;
+    const ok = window.confirm(
+      lang === 'bn'
+        ? `আপনি কি নিশ্চিতভাবে "${member.full_name}" কে স্থায়ীভাবে মুছে ফেলতে চান?`
+        : `Permanently delete "${member.full_name}"?`
+    );
+    if (!ok) return;
+    try {
+      await somitiService.deleteMember(member.id);
+      await queryClient.invalidateQueries();
+      showToast(lang === 'bn' ? 'সদস্য মুছে ফেলা হয়েছে' : 'Member deleted');
+      navigate('/members');
+    } catch (err: any) {
+      showToast(err?.message || 'Delete failed', 'error');
+    }
   };
 
   if (isLoading) {
@@ -91,8 +125,27 @@ export function MemberProfilePage() {
           <span className="text-right font-semibold text-[#087443] uppercase">{member.status}</span>
         </div>
 
-        <div className="flex gap-2 mt-3 no-print">
-          {isStaff && (
+        {isAdmin && member.status === 'pending' && (
+          <div className="flex gap-2 mt-3 no-print">
+            <button
+              onClick={() => handleReview('approve')}
+              className="flex-1 h-9 rounded-xl bg-[#087443] text-white text-xs font-semibold flex items-center justify-center gap-1"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'অনুমোদন করুন' : 'Approve'}
+            </button>
+            <button
+              onClick={() => handleReview('decline')}
+              className="flex-1 h-9 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-center gap-1"
+            >
+              <X className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'প্রত্যাখ্যান' : 'Decline'}
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2 mt-3 no-print">
+          {isStaff && member.status !== 'pending' && (
             <button
               onClick={() => navigate(`/collections?member=${member.id}`)}
               className="flex-1 h-9 rounded-xl bg-[#087443] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
@@ -108,7 +161,7 @@ export function MemberProfilePage() {
             <Printer className="h-3.5 w-3.5" />
             {t('print')}
           </button>
-          {isStaff && (
+          {isStaff && member.status !== 'pending' && (
             <button
               onClick={toggleStatus}
               className="h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
@@ -116,6 +169,15 @@ export function MemberProfilePage() {
               {member.status === 'active'
                 ? lang === 'bn' ? 'নিষ্ক্রিয়' : 'Deactivate'
                 : lang === 'bn' ? 'সক্রিয়' : 'Activate'}
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={handleDelete}
+              className="h-9 px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'মুছুন' : 'Delete'}
             </button>
           )}
         </div>

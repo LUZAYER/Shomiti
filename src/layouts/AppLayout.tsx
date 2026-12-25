@@ -197,8 +197,8 @@ export function AppLayout() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-emerald-100 no-print">
         <div className="bg-[#087443] text-white px-5 py-5 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <BookOpen className="h-6 w-6 text-white" />
+          <div className="h-11 w-11 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+            <img src="/logo.jpeg" alt="Logo" className="h-full w-full object-contain rounded-full" />
           </div>
           <div className="min-w-0">
             <div className="font-bold text-base truncate">{t('appName')}</div>

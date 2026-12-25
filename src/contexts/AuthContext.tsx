@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase/client';
 import type { Organization, Profile } from '@/types/database';
 
@@ -12,24 +11,25 @@ interface AuthContextValue {
   loading: boolean;
   isStaff: boolean;
   isAdmin: boolean;
-  signIn: (emailOrId: string, password: string, mode: 'staff' | 'member') => Promise<void>;
+  isPending: boolean;
+  isInactive: boolean;
+  signIn: (phoneOrId: string, password: string, mode: 'staff' | 'member') => Promise<void>;
   signUp: (params: {
-    email: string;
+    phone: string;
     password: string;
     fullName: string;
-    phone: string;
     memberCode?: string;
-  }) => Promise<{ needsConfirmation: boolean }>;
+  }) => Promise<{ pendingApproval: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function normalizeIdentifierToEmail(input: string, mode: 'staff' | 'member'): string {
+function normalizePhoneOrId(input: string, mode: 'staff' | 'member'): string {
   const trimmed = input.trim();
-  if (trimmed.includes('@')) return trimmed;
+  // Preserve direct synthetic or legacy email if already contains '@'
+  if (trimmed.includes('@')) return trimmed.toLowerCase();
   const clean = trimmed.replace(/[^a-zA-Z0-9_-]/g, '');
   return mode === 'staff'
     ? `staff.${clean}@somitihisab.app`
@@ -97,9 +97,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadProfile]);
 
   const signIn = useCallback(
-    async (emailOrId: string, password: string, mode: 'staff' | 'member') => {
-      const email = normalizeIdentifierToEmail(emailOrId, mode);
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+    async (phoneOrId: string, password: string, mode: 'staff' | 'member') => {
+      const authId = normalizePhoneOrId(phoneOrId, mode);
+      const { error } = await supabase.auth.signInWithPassword({
+        email: authId,
+        password,
+      });
       if (error) throw error;
     },
     []
@@ -107,30 +110,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(
     async (params: {
-      email: string;
+      phone: string;
       password: string;
       fullName: string;
-      phone: string;
       memberCode?: string;
     }) => {
-      const redirectUrl = Capacitor.isNativePlatform()
-        ? 'somitihisab://login'
-        : `${window.location.origin}/login`;
-      const { data, error } = await supabase.auth.signUp({
-        email: params.email.trim(),
+      const cleanPhone = params.phone.replace(/[^0-9]/g, '');
+      if (cleanPhone.length < 6) {
+        throw new Error('Please enter a valid mobile number');
+      }
+      const authId = `member.${cleanPhone}@somitihisab.app`;
+      const { error } = await supabase.auth.signUp({
+        email: authId,
         password: params.password,
         options: {
-          emailRedirectTo: redirectUrl,
           data: {
-            full_name: params.fullName,
-            phone: params.phone,
+            full_name: params.fullName.trim(),
+            phone: cleanPhone,
             role: 'member',
-            member_code: params.memberCode || null,
+            member_code: params.memberCode?.trim() || null,
           },
         },
       });
       if (error) throw error;
-      return { needsConfirmation: !data.session };
+      // Sign out immediately so unapproved member waits for admin approval
+      await supabase.auth.signOut();
+      return { pendingApproval: true };
     },
     []
   );
@@ -146,19 +151,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (user) await loadProfile(user.id);
   }, [user, loadProfile]);
 
-  const resetPassword = useCallback(async (email: string) => {
-    const redirectUrl = Capacitor.isNativePlatform()
-      ? 'somitihisab://login'
-      : `${window.location.origin}/login`;
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: redirectUrl,
-    });
-    if (error) throw error;
-  }, []);
-
   const role = profile?.role ?? 'member';
   const isStaff = ['super_admin', 'admin', 'accountant', 'collection_officer', 'employee'].includes(role);
   const isAdmin = ['super_admin', 'admin'].includes(role);
+  const isPending = profile?.status === 'pending';
+  const isInactive = profile?.status === 'inactive' || profile?.status === 'suspended';
 
   return (
     <AuthContext.Provider
@@ -170,11 +167,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isStaff,
         isAdmin,
+        isPending,
+        isInactive,
         signIn,
         signUp,
         signOut,
         refreshProfile,
-        resetPassword,
       }}
     >
       {children}

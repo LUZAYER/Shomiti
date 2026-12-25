@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BookOpen,
   Eye,
   EyeOff,
   Check,
   Briefcase,
   User,
   Loader2,
-  ShieldCheck,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -16,13 +15,13 @@ import { useToast } from '@/components/ui/Toast';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 
 export function AuthPage() {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signUp } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'staff' | 'member'>('staff');
-  const [tab, setTab] = useState<'login' | 'register' | 'reset'>('login');
+  const [tab, setTab] = useState<'login' | 'register'>('login');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -43,31 +42,24 @@ export function AuthPage() {
         await signIn(identifier, password, mode);
         showToast(lang === 'bn' ? 'সফলভাবে লগইন হয়েছে' : 'Signed in successfully');
         navigate(mode === 'member' ? '/passbook' : '/');
-      } else if (tab === 'register') {
-        const res = await signUp({
-          email: identifier,
+      } else {
+        await signUp({
+          phone,
           password,
           fullName,
-          phone,
           memberCode: memberCode || undefined,
         });
-        if (res.needsConfirmation) {
-          setInfoMsg(
-            lang === 'bn'
-              ? 'আপনার ইমেইলে একটি নিশ্চিতকরণ লিংক পাঠানো হয়েছে। যাচাই করে লগইন করুন।'
-              : 'Confirmation link sent to your email. Please verify and sign in.'
-          );
-        } else {
-          showToast(lang === 'bn' ? 'সদস্য অ্যাকাউন্ট তৈরি হয়েছে!' : 'Member account created!');
-          navigate('/passbook');
-        }
-      } else {
-        await resetPassword(identifier);
+        setFullName('');
+        setPhone('');
+        setPassword('');
+        setMemberCode('');
         setInfoMsg(
           lang === 'bn'
-            ? 'পাসওয়ার্ড রিসেট লিংক ইমেইলে পাঠানো হয়েছে।'
-            : 'Password reset link sent to your email.'
+            ? 'নিবন্ধন আবেদন জমা হয়েছে! প্রশাসক অনুমোদন করলে আপনি আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।'
+            : 'Registration submitted! Once the admin approves your request, you can log in with your mobile number and password.'
         );
+        setTab('login');
+        setMode('member');
       }
     } catch (err: any) {
       setErrorMsg(err?.message || (lang === 'bn' ? 'একটি ত্রুটি ঘটেছে' : 'Authentication failed'));
@@ -81,8 +73,8 @@ export function AuthPage() {
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="flex flex-col items-center mb-6">
-          <div className="h-20 w-20 rounded-2xl bg-[#087443] shadow-sm flex items-center justify-center mb-3">
-            <BookOpen className="h-10 w-10 text-white" strokeWidth={2.2} />
+          <div className="h-24 w-24 rounded-full bg-white shadow-sm border border-emerald-100 overflow-hidden mb-3 flex items-center justify-center p-1">
+            <img src="/logo.jpeg" alt="Somiti Hisab Logo" className="h-full w-full object-contain rounded-full" />
           </div>
           <h1 className="text-2xl font-bold text-[#087443] tracking-tight">{t('appName')}</h1>
           <p className="text-xs text-slate-500 mt-0.5">{t('appSubtitle')}</p>
@@ -114,7 +106,7 @@ export function AuthPage() {
 
         {!isSupabaseConfigured && (
           <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-            Supabase environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are not set.
+            Supabase environment variables are not set.
           </div>
         )}
 
@@ -146,15 +138,15 @@ export function AuthPage() {
               {t('member')}
             </button>
           </div>
-        ) : tab === 'register' ? (
+        ) : (
           <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#e6f4ec] border border-[#087443]/20 text-center text-xs font-semibold text-[#087443]">
-            {lang === 'bn' ? 'সদস্য নিবন্ধন (Member Registration)' : 'Member Registration'}
+            {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন আবেদন' : 'New Member Registration Request'}
           </div>
-        ) : null}
+        )}
 
         {/* Form Card */}
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {tab === 'register' && (
+          {tab === 'register' ? (
             <>
               <input
                 type="text"
@@ -178,51 +170,45 @@ export function AuthPage() {
                 onChange={(e) => setMemberCode(e.target.value)}
                 placeholder={
                   lang === 'bn'
-                    ? 'সদস্য আইডি (যদি থাকে, যেমন: 1002-1)'
-                    : 'Member ID (optional, e.g. 1002-1)'
+                    ? 'সদস্য আইডি (ঐচ্ছিক, যদি আগে থেকে থাকে)'
+                    : 'Member ID (optional, if assigned)'
                 }
                 className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
               />
             </>
+          ) : (
+            <input
+              type="text"
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder={
+                mode === 'staff'
+                  ? lang === 'bn' ? 'মোবাইল নম্বর' : 'Mobile Number'
+                  : lang === 'bn' ? 'মোবাইল নম্বর / সদস্য আইডি' : 'Mobile Number / Member ID'
+              }
+              className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
+            />
           )}
 
-          <input
-            type="text"
-            required
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder={
-              tab === 'login'
-                ? mode === 'staff'
-                  ? t('mobileOrEmail')
-                  : t('memberIdOrEmail')
-                : lang === 'bn'
-                  ? 'ইমেইল ঠিকানা'
-                  : 'Email Address'
-            }
-            className="w-full h-12 px-4 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
-          />
-
-          {tab !== 'reset' && (
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('password')}
-                className="w-full h-12 pl-4 pr-11 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
-            </div>
-          )}
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t('password')}
+              className="w-full h-12 pl-4 pr-11 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#087443]/30 focus:border-[#087443]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
 
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
@@ -230,7 +216,7 @@ export function AuthPage() {
             </div>
           )}
           {infoMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs leading-relaxed">
               {infoMsg}
             </div>
           )}
@@ -241,49 +227,41 @@ export function AuthPage() {
             className="w-full h-12 rounded-xl bg-[#087443] hover:bg-[#065c35] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-60 shadow-sm"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {tab === 'login' ? t('login') : tab === 'register' ? t('register') : t('resetPassword')}
+            {tab === 'login' ? t('login') : lang === 'bn' ? 'নিবন্ধন আবেদন জমা দিন' : 'Submit Registration'}
           </button>
         </form>
 
         {/* Helper caption */}
         <p className="text-[11px] text-center text-slate-500 mt-4 leading-relaxed">
-          {mode === 'staff'
+          {tab === 'register'
             ? lang === 'bn'
-              ? 'সফটওয়্যারে নিবন্ধিত ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'
-              : 'Sign in with your registered staff email or mobile number and password.'
-            : lang === 'bn'
-              ? 'সদস্য আইডি পাসবইয়ে লেখা আছে। ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।'
-              : 'Your member ID is printed on your passbook. Sign in with your account credentials.'}
+              ? 'প্রশাসকের অনুমোদনের পর আপনার সদস্য হিসাব চালু হবে।'
+              : 'Your member account becomes active after admin approval.'
+            : mode === 'staff'
+              ? lang === 'bn'
+                ? 'নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'
+                : 'Sign in with your registered mobile number and password.'
+              : lang === 'bn'
+                ? 'মোবাইল নম্বর বা সদস্য আইডি এবং পাসওয়ার্ড দিয়ে লগইন করুন।'
+                : 'Sign in with your mobile number or member ID and password.'}
         </p>
 
         {/* Switch tabs */}
         <div className="mt-5 flex flex-col gap-2">
           {tab === 'login' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('member');
-                  setTab('register');
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                }}
-                className="w-full h-11 rounded-xl border border-[#087443]/30 bg-white text-[#087443] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-50"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন করুন' : 'Register as Member'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTab('reset');
-                  setErrorMsg(null);
-                }}
-                className="text-xs text-slate-500 hover:text-[#087443] py-1"
-              >
-                {t('forgotPassword')}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('member');
+                setTab('register');
+                setErrorMsg(null);
+                setInfoMsg(null);
+              }}
+              className="w-full h-11 rounded-xl border border-[#087443]/30 bg-white text-[#087443] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-50"
+            >
+              <UserPlus className="h-4 w-4" />
+              {lang === 'bn' ? 'নতুন সদস্য নিবন্ধন করুন' : 'Register as Member'}
+            </button>
           ) : (
             <button
               type="button"
